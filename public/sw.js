@@ -3,7 +3,7 @@
 // and refresh it in the background (stale-while-revalidate). Navigations fall back to the cached shell offline.
 // The shop (shared cart, real prices) and /api are live data: the worker never touches them, so the cart
 // can never be served stale or stored in a cache.
-const VERSION = "a137aa9ba7";
+const VERSION = "0dc418d5b3";
 const CACHE = `food-buttons-${VERSION}`;
 const PRECACHE = [
   "./",
