@@ -172,8 +172,21 @@ export function createServer({ env = process.env } = {}) {
 // Only listen when run directly (tests import createServer).
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const api = await loadApi();
-  createServer().listen(PORT, "0.0.0.0", () => {
+  const server = createServer().listen(PORT, "0.0.0.0", () => {
     console.log(`listening on ${PORT}`);
     api.probe();
   });
+
+  // Railway sends SIGTERM when a new deploy replaces this one. Without a handler Node dies on the
+  // signal, npm reports "command failed", and Railway flags the old deployment as crashed.
+  // State writes are synchronous (lib/state.js), so there is nothing to flush: stop accepting
+  // connections and exit cleanly, with a short fallback in case a keep-alive socket holds on.
+  const shutdown = (signal) => {
+    console.log(`${signal} received, shutting down`);
+    server.close(() => process.exit(0));
+    server.closeIdleConnections?.();
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
 }
